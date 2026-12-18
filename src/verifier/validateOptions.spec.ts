@@ -153,6 +153,40 @@ describe('Verifier argument validator', () => {
     });
   });
 
+  describe('when using interactions', () => {
+    it('should accept descriptions and states', () => {
+      expectSuccessWith({
+        providerBaseUrl: 'http://localhost',
+        interactions: { byDescription: ['get org'], byState: ['org exists'] },
+      });
+    });
+
+    it.each([
+      ['a string', 'get org'],
+      ['an empty string', ['']],
+      ['a non-string value', [1]],
+    ])('should fail when a filter is %s', (_, value) => {
+      expect(() =>
+        validateOptions({
+          providerBaseUrl: 'http://localhost',
+          interactions: { byDescription: value as string[] },
+        }),
+      ).toThrow(
+        'interactions.byDescription should be an array of non-empty strings',
+      );
+    });
+
+    it('should fail when it is not an object', () => {
+      expect(() =>
+        validateOptions({
+          providerBaseUrl: 'http://localhost',
+          // @ts-expect-error interactions must be an object
+          interactions: 'get org',
+        }),
+      ).toThrow('interactions should be an object');
+    });
+  });
+
   describe('when using followRedirects', () => {
     it('should accept a boolean', () => {
       expectSuccessWith({

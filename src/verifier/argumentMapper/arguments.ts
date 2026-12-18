@@ -12,6 +12,14 @@ const DEFAULT_TIMEOUT = 30000;
 const objArrayToStringArray = (obj: unknown[]) =>
   obj.map((o) => JSON.stringify(o));
 
+// The core treats filters as regular expressions, so escape each value to match it exactly
+const toExactMatchPattern = (values: string[] = []): string =>
+  values.length > 0
+    ? `^(?:${values
+        .map((value) => value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
+        .join('|')})$`
+    : '';
+
 type IgnoredFfiFunctions = {
   pactffiVerifierNewForApplication: 1;
   pactffiVerifierExecute: 1;
@@ -224,7 +232,7 @@ export const ffiFnMapping: FnMapping<
     },
   },
   pactffiVerifierSetFilterInfo: {
-    validateAndExecute(ffi, handle) {
+    validateAndExecute(ffi, handle, options) {
       if (
         process.env['PACT_DESCRIPTION'] ||
         process.env['PACT_PROVIDER_STATE'] ||
@@ -244,10 +252,26 @@ export const ffiFnMapping: FnMapping<
         return { status: FnValidationStatus.SUCCESS };
       }
 
+      const descriptionPattern = toExactMatchPattern(
+        options.interactions?.byDescription,
+      );
+      const statePattern = toExactMatchPattern(options.interactions?.byState);
+
+      if (descriptionPattern || statePattern) {
+        ffi.pactffiVerifierSetFilterInfo(
+          handle,
+          descriptionPattern,
+          statePattern,
+          false,
+        );
+
+        return { status: FnValidationStatus.SUCCESS };
+      }
+
       return {
         status: FnValidationStatus.IGNORE,
         messages: [
-          'None of PACT_DESCRIPTION, PACT_PROVIDER_STATE or PACT_PROVIDER_NO_STATE were set in the environment',
+          'No interactions filter was provided, and none of PACT_DESCRIPTION, PACT_PROVIDER_STATE or PACT_PROVIDER_NO_STATE were set in the environment',
         ],
       };
     },
