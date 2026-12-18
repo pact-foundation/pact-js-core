@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [20.2.1](https://github.com/pact-foundation/pact-js-core/compare/v20.2.0...v20.2.1) (2026-12-18)
+
+### Fixes and Improvements
+
+* (rebuild) - update pact-ffi to 0.5.14 ([6ac22c3](https://github.com/pact-foundation/pact-js-core/commit/6ac22c3dcc895e04dba99c01cd4144c7c667be5c))
+
 ## [20.2.0](https://github.com/pact-foundation/pact-js-core/compare/v20.1.1...v20.2.0) (2026-09-16)
 
 ### Features
