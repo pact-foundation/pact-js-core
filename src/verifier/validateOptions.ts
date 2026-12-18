@@ -5,6 +5,7 @@ import logger, { logErrorAndThrow } from '../logger';
 import type { LogLevel } from '../logger/types';
 import type {
   ConsumerVersionSelector,
+  InteractionFilters,
   InternalPactVerifierOptions,
   VerifierOptions,
 } from './types';
@@ -191,6 +192,26 @@ const customProviderHeadersValidator =
     return true;
   };
 
+const interactionsValidator =
+  () =>
+  (interactions: unknown): boolean => {
+    checkTypes.assert.object(interactions, 'interactions should be an object');
+
+    const { byDescription, byState } = interactions as InteractionFilters;
+    Object.entries({ byDescription, byState }).forEach(([name, values]) => {
+      if (
+        values !== undefined &&
+        !checkTypes.array.of.nonEmptyString(values as string[])
+      ) {
+        throw new Error(
+          `interactions.${name} should be an array of non-empty strings`,
+        );
+      }
+    });
+
+    return true;
+  };
+
 export type ArgumentValidationRules<T> = {
   [Key in keyof T]-?: ((options: T) => AssertFunction)[];
 };
@@ -252,6 +273,7 @@ export const validationRules: ArgumentValidationRules<InternalPactVerifierOption
     consumerFilters: [assertNonEmptyString],
     failIfNoPactsFound: [assertBoolean],
     followRedirects: [assertBoolean],
+    interactions: [interactionsValidator],
     transports: [],
   };
 
