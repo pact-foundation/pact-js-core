@@ -355,6 +355,7 @@ describe('Verifier argument validator', () => {
       { released: true },
       { environment: 'an-environment' },
       { fallbackTag: 'a-fallback-tag' },
+      { fallbackBranch: 'a-fallback-branch' },
       { branch: 'the-branch' },
       { mainBranch: false },
       { matchingBranch: true },

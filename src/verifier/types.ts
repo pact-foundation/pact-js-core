@@ -9,6 +9,7 @@ export interface ConsumerVersionSelector {
   released?: boolean;
   environment?: string;
   fallbackTag?: string;
+  fallbackBranch?: string;
   branch?: string;
   mainBranch?: boolean;
   matchingBranch?: boolean;
