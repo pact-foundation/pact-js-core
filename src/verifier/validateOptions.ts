@@ -123,6 +123,7 @@ const consumerVersionSelectorValidator =
         'released',
         'environment',
         'fallbackTag',
+        'fallbackBranch',
         'branch',
         'mainBranch',
         'matchingBranch',
