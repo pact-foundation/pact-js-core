@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [20.3.0](https://github.com/pact-foundation/pact-js-core/compare/v20.2.1...v20.3.0) (2026-12-22)
+
+### Features
+
+* support fallbackBranch consumer version selector ([#1010](https://github.com/pact-foundation/pact-js-core/issues/1010)) ([0729a83](https://github.com/pact-foundation/pact-js-core/commit/0729a83334a4c3fe9600d407a5dec13bdc94ed1f))
+
 ## [20.2.1](https://github.com/pact-foundation/pact-js-core/compare/v20.2.0...v20.2.1) (2026-12-18)
 
 ### Fixes and Improvements
