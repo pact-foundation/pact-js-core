@@ -100,6 +100,43 @@ describe('Verifier Integration Spec', () => {
       });
     });
 
+    describe('with an interactions filter', () => {
+      it.each([
+        ['one description', { byDescription: ['Greeting'] }, ['Greeting']],
+        [
+          'several descriptions',
+          { byDescription: ['Greeting', 'Provider state success'] },
+          ['Greeting', 'Provider state success'],
+        ],
+        [
+          'a state',
+          { byState: ['There is a greeting'] },
+          ['Provider state success'],
+        ],
+        [
+          'part of a description',
+          { byDescription: ['Greeting', 'Provider state'] },
+          ['Greeting'],
+        ],
+      ])(
+        'should only verify interactions matching %s',
+        async (_, interactions, expected) => {
+          const results = await verifierFactory({
+            providerBaseUrl,
+            pactUrls: [
+              path.resolve(__dirname, 'integration/me-they-multi.json'),
+            ],
+            providerStatesSetupUrl,
+            interactions,
+          }).verify();
+          const descriptions = JSON.parse(results).interactionResults.map(
+            (result: { description: string }) => result.description,
+          );
+          expect(descriptions.sort()).toEqual(expected);
+        },
+      );
+    });
+
     describe('with POST data', () => {
       it('should return a successful promise', async () => {
         await verifierFactory({

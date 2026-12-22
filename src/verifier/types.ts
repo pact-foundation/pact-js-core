@@ -26,6 +26,14 @@ export interface Transport {
   path?: string;
 }
 
+/** Chooses which interactions in a pact to verify. */
+export interface InteractionFilters {
+  /** Verify interactions whose description exactly matches one of these values */
+  byDescription?: string[];
+  /** Verify interactions with a provider state that exactly matches one of these values */
+  byState?: string[];
+}
+
 export interface VerifierOptions {
   providerBaseUrl: string;
   provider?: string;
@@ -59,6 +67,11 @@ export interface VerifierOptions {
   providerBranch?: string;
   failIfNoPactsFound?: boolean;
   followRedirects?: boolean;
+  /**
+   * Only verify matching interactions. If both filters are given, an interaction must match both.
+   * Ignored if PACT_DESCRIPTION, PACT_PROVIDER_STATE or PACT_PROVIDER_NO_STATE is set.
+   */
+  interactions?: InteractionFilters;
 }
 
 /** These are the deprecated verifier options, removed prior to this verison,
