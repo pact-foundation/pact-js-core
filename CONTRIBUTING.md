@@ -58,6 +58,7 @@ modified or new examples, refactorings, new tests, etc. We usually use one of `c
 
 ## Pull requests
 
+* Write the title as a conventional commit, because a squash merge uses it as the commit message
 * Write tests for any changes
 * Follow existing code style and conventions
 * Separate unrelated changes into multiple pull requests
