@@ -104,11 +104,12 @@ jobs:
       fail-fast: false
       matrix:
         node-version: [22]
-        os: [
-            ubuntu-latest,
-            macos-15-intel,
-            windows-latest
-          ]
+        # Releases use the prebuilds from master, so only pull requests can
+        # leave out macOS on Intel, whose runners are being retired.
+        os: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '["ubuntu-latest", "windows-latest"]'
+          || '["ubuntu-latest", "windows-latest", "macos-15-intel"]') }}
         docker: [false]
         alpine: [false]
         arch: ['amd64']

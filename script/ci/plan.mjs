@@ -3,28 +3,29 @@
 //
 // Usage: node script/ci/plan.mjs <light|native|full>
 //
-// - light: tests only, against the prebuilds of the latest release
-// - native: `light` plus macOS on Intel, against freshly built prebuilds
+// - light: what a pull request needs, against the latest release's prebuilds
+// - native: the same tests as `light`, against fresh prebuilds
 // - full: every platform on every Node version, against fresh prebuilds
 import { appendFileSync } from 'node:fs';
 
 const SCOPES = ['light', 'native', 'full'];
 const NODE_VERSIONS = [22, 24, 26];
+const OLDEST = NODE_VERSIONS.slice(0, 1);
 
-// `light` and `native` list the Node versions tested in that scope.
+// `pr` lists the Node versions tested outside of the `full` scope.
 const PLATFORMS = [
-  { name: 'linux-x64', os: 'ubuntu-latest', light: NODE_VERSIONS },
-  { name: 'linux-arm64', os: 'ubuntu-24.04-arm', light: [24] },
-  { name: 'linux-x64-musl', os: 'ubuntu-latest', alpine: true, light: [24] },
+  { name: 'linux-x64', os: 'ubuntu-latest', pr: NODE_VERSIONS },
+  { name: 'linux-arm64', os: 'ubuntu-24.04-arm', pr: OLDEST },
+  { name: 'linux-x64-musl', os: 'ubuntu-latest', alpine: true, pr: OLDEST },
   {
     name: 'linux-arm64-musl',
     os: 'ubuntu-24.04-arm',
     alpine: true,
-    light: [24],
+    pr: OLDEST,
   },
-  { name: 'windows-x64', os: 'windows-latest', light: [24] },
-  { name: 'macos-arm64', os: 'macos-15', light: [24] },
-  { name: 'macos-x64', os: 'macos-15-intel', light: [], native: [24] },
+  { name: 'windows-x64', os: 'windows-latest', pr: OLDEST },
+  { name: 'macos-arm64', os: 'macos-15', pr: OLDEST },
+  { name: 'macos-x64', os: 'macos-15-intel', pr: [] },
 ];
 
 const scope = process.argv[2];
@@ -33,14 +34,13 @@ if (!SCOPES.includes(scope)) {
   process.exit(1);
 }
 
-const tests = PLATFORMS.flatMap(
-  ({ name, os, alpine = false, light, native = light }) =>
-    ({ light, native, full: NODE_VERSIONS })[scope].map((node) => ({
-      name,
-      os,
-      alpine,
-      node,
-    })),
+const tests = PLATFORMS.flatMap(({ name, os, alpine = false, pr }) =>
+  (scope === 'full' ? NODE_VERSIONS : pr).map((node) => ({
+    name,
+    os,
+    alpine,
+    node,
+  })),
 );
 
 const output = [
