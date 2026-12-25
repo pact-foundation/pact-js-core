@@ -30,6 +30,7 @@ The script will:
 - Run Test
 - Commit an appropriate version bump, changelog and tag
 - Package and publish to npm
+- Commit the published platform packages to `package-lock.json`
 - Push the new commit and tag back to the main branch.
 
 Should you need to modify the script locally, you will find it uses some

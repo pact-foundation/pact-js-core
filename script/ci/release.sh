@@ -94,6 +94,21 @@ echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
 set -eu
 "$SCRIPT_DIR"/lib/publish.sh
 
+# npm omits optional dependencies it cannot resolve from the lockfile, so the
+# platform packages can only be locked once they are published.
+sync_lockfile() {
+  npm install --package-lock-only --ignore-scripts --prefer-online &&
+    npm ci --dry-run --ignore-scripts --prefer-online >/dev/null
+}
+
+if [[ ${DRY_RUN:-} != 'true' ]]; then
+  if ! retry sync_lockfile; then
+    warn "Could not lock the platform packages, run 'npm install --package-lock-only' and commit the result"
+  elif ! git diff --quiet -- package-lock.json; then
+    git commit -m "chore: lock published platform packages" -- package-lock.json
+  fi
+fi
+
 # Push the new commit back to the repo.
 # and update GH pre-release to released
 if [[ ${DRY_RUN:-} == 'true' ]]; then
