@@ -131,12 +131,13 @@ PUBLISH=true ./script/ci/build-opt-dependencies.sh publish
 
 ### Generating new prebuilds in CI
 
-For speed, CI runs use prebuilds from master for test runs. If you wish to force a rebuild of the ffi package because
+Pull requests test against the prebuilds of the latest release. CI builds new
+prebuilds when a pull request changes the FFI version, the code in `native`, or
+the build itself; `script/ci/native-changed.sh` holds the full list.
 
-- the ffi library has been updated
-- the ffi binding code has been updated
-
-Raise a pull request and add `(rebuild)`, anywhere in the title'
+To force new prebuilds, run the `Build and test` workflow manually on your
+branch. A manual run also tests every platform on every supported Node.js
+version.
 
 ### Linux x86_64 Task
 
