@@ -24,37 +24,40 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     needs:
-      - plan
+      - scope
       - static_checks
-      - create_pre_release
       - prebuild
       - test
-      - release_dry_run
     steps:
       - name: Failed
         run: exit 1
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
 
-  plan:
+  scope:
+    name: Choose what to test
     runs-on: ubuntu-latest
     outputs:
-      prebuild: ${{ steps.plan.outputs.prebuild }}
-      tests: ${{ steps.plan.outputs.tests }}
+      scope: ${{ steps.scope.outputs.scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # On pull requests HEAD is the merge commit, and HEAD^1 its base.
           fetch-depth: 2
 
-      - id: plan
+      - id: scope
+        env:
+          # publish.yml builds and tests the release PR.
+          RELEASE_PR: >-
+            ${{ github.head_ref == 'release/pact-core' &&
+            github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            workflow_dispatch) scope=full ;;
-            push) scope=native ;;
+          case "$GITHUB_EVENT_NAME/$RELEASE_PR" in
+            workflow_dispatch/*) scope=full ;;
+            push/*) scope=native ;;
+            pull_request/true) scope=none ;;
             *) if script/ci/native-changed.sh HEAD^1; then scope=native; else scope=light; fi ;;
           esac
-          echo "Scope: $scope"
-          node script/ci/plan.mjs "$scope"
+          echo "scope=$scope" | tee -a "$GITHUB_OUTPUT"
 
   static_checks:
     runs-on: ubuntu-latest
@@ -76,184 +79,21 @@ jobs:
 
       - run: npm run typecheck
 
-  create_pre_release:
-    if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - run: GH_CREATE_PRE_RELEASE=true ./script/ci/release.sh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
   prebuild:
-    needs: [plan, create_pre_release]
-    # `create_pre_release` is skipped outside of master.
-    if: >-
-      !failure() && !cancelled() && needs.plan.outputs.prebuild == 'true'
-    permissions:
-      contents: write
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22]
-        # Releases use the prebuilds from master, so only pull requests can
-        # leave out macOS on Intel, whose runners are being retired.
-        os: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-          && '["ubuntu-latest", "windows-latest"]'
-          || '["ubuntu-latest", "windows-latest", "macos-15-intel"]') }}
-        docker: [false]
-        alpine: [false]
-        arch: ['amd64']
-        include:
-          - os: ubuntu-24.04-arm
-            docker: false
-            alpine: false
-            arch: arm64
-          - os: ubuntu-24.04-arm
-            docker: true
-            alpine: true
-            arch: arm64
-          - os: ubuntu-latest
-            docker: true
-            alpine: true
-            arch: amd64
-          - os: macos-15
-            docker: false
-            alpine: false
-            arch: arm64
-    name: Prebuild ${{ matrix.docker == true && matrix.alpine == true && 'linux-musl' || matrix.docker == true && matrix.alpine == false && 'linux' || matrix.os }}-${{ matrix.arch }}
-
-    env:
-      NODE_VERSION: ${{ matrix.node-version }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - if: runner.os == 'Windows'
-        run: |
-          echo "ONLY_DOWNLOAD_PACT_FOR_WINDOWS=true" >> $GITHUB_ENV
-          choco install -y unzip
-      - if: matrix.docker == true && matrix.alpine == true
-        name: prebuild linux ${{ matrix.arch }} musl
-        run: docker run -v $PWD:/home --platform linux/${{ matrix.arch }} --rm node:20-alpine bin/sh -c 'apk add bash && cd /home && bash -c "/home/script/ci/prebuild-alpine.sh" && rm -rf ffi node_modules'
-
-      - if: matrix.docker == true && matrix.alpine != true
-        name: prebuild linux ${{ matrix.arch }}
-        run: docker run -v $PWD:/home --platform linux/${{ matrix.arch }} --rm node:20 bin/bash -c 'cd /home && /home/script/ci/prebuild.sh && rm -rf ffi node_modules'
-
-      - run: sudo chown -R $(id -u):$(id -g) prebuilds
-        if: matrix.docker == true
-
-      - run: ./script/ci/prebuild.sh
-        if: matrix.docker != true
-
-      - name: Upload prebuild for ${{ runner.os }}-${{ runner.arch }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          path: prebuilds/*.tar.gz
-          name: artifact-${{ matrix.docker == true && matrix.alpine == true && 'linux-musl' || matrix.docker == true && matrix.alpine == false && 'linux' || matrix.os }}-${{ matrix.arch }}
-
-      - run: GH_PRE_RELEASE_UPLOAD=true ./script/ci/release.sh
-        if: github.ref == 'refs/heads/master' && env.ACT != true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+    name: Prebuild
+    needs: scope
+    if: contains(fromJSON('["native", "full"]'), needs.scope.outputs.scope)
+    uses: ./.github/workflows/prebuild.yml
+    with:
+      release: ${{ needs.scope.outputs.scope == 'full' }}
 
   test:
-    name: Test ${{ matrix.name }} (Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-    needs: [plan, prebuild]
+    name: Test
+    needs: [scope, prebuild]
     # `prebuild` is skipped when the tests use the latest release's prebuilds.
     if: >-
-      !failure() && !cancelled() && needs.prebuild.result != 'cancelled'
-    defaults:
-      run:
-        shell: bash
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.tests) }}
-
-    env:
-      NODE_VERSION: ${{ matrix.node }}
-      LOG_LEVEL: info
-      PACT_DO_NOT_TRACK: true
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Download prebuilds from this run
-        if: needs.plan.outputs.prebuild == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-
-      - name: Download prebuilds from the latest release
-        if: needs.plan.outputs.prebuild != 'true'
-        run: ./script/ci/check-release-libs.sh --fetch-assets
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        if: ${{ !matrix.alpine }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - if: matrix.os == 'macos-15'
-        run: brew install protobuf
-
-      - name: Test
-        if: ${{ !matrix.alpine }}
-        run: ./script/ci/unpack-and-test.sh
-
-      - name: Test in Alpine
-        if: matrix.alpine
-        run: |
-          if [[ "$RUNNER_ARCH" == ARM64 ]]; then
-            packages="protoc protobuf-dev"
-          else
-            packages="gcompat"
-          fi
-          docker run --rm -v "$PWD:/home" -w /home -e NODE_VERSION "node:$NODE_VERSION-alpine" \
-            sh -c "apk add jq gettext-envsubst bash curl file $packages && script/ci/unpack-and-test.sh"
-
-  release_dry_run:
-    runs-on: ubuntu-latest
-    needs: [create_pre_release, prebuild]
-    if: github.ref == 'refs/heads/master'
-
-    env:
-      NODE_VERSION: 22
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: 'release - dry run: ${{ env.DRY_RUN }}'
-        id: publish
-        run: script/ci/release.sh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          DRY_RUN: true
-
-      - run: echo "New Release will be v${{ steps.publish.outputs.version }}"
+      !failure() && !cancelled() && needs.prebuild.result != 'cancelled' &&
+      needs.scope.outputs.scope != 'none'
+    uses: ./.github/workflows/test.yml
+    with:
+      scope: ${{ needs.scope.outputs.scope }}

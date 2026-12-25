@@ -78,3 +78,5 @@ test/__testoutput__/*
 # platform-arch specific packages
 @pact-foundation/*
 dist/
+# packed npm packages
+tarballs

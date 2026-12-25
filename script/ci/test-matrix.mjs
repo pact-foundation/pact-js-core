@@ -1,13 +1,10 @@
-// Decides which prebuild and test jobs a CI run needs, and writes the answer
-// to $GITHUB_OUTPUT.
+// Prints the GitHub Actions test matrix for a scope.
 //
-// Usage: node script/ci/plan.mjs <light|native|full>
+// Usage: node script/ci/test-matrix.mjs <light|native|full>
 //
-// - light: what a pull request needs, against the latest release's prebuilds
-// - native: the same tests as `light`, against fresh prebuilds
-// - full: every platform on every Node version, against fresh prebuilds
-import { appendFileSync } from 'node:fs';
-
+// - light, native: what a pull request needs; the two differ only in which
+//   prebuilds the tests use
+// - full: every platform on every Node version
 const SCOPES = ['light', 'native', 'full'];
 const NODE_VERSIONS = [22, 24, 26];
 const OLDEST = NODE_VERSIONS.slice(0, 1);
@@ -43,12 +40,4 @@ const tests = PLATFORMS.flatMap(({ name, os, alpine = false, pr }) =>
   })),
 );
 
-const output = [
-  `prebuild=${scope !== 'light'}`,
-  `tests=${JSON.stringify({ include: tests })}`,
-].join('\n');
-
-console.log(output);
-if (process.env.GITHUB_OUTPUT) {
-  appendFileSync(process.env.GITHUB_OUTPUT, `${output}\n`);
-}
+console.log(JSON.stringify({ include: tests }));

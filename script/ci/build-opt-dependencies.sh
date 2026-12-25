@@ -53,6 +53,7 @@ libs() {
 }
 
 build() {
+	set -eu
 	for supported_platform in "${supported_platforms[@]}"; do
 		setup_package_vars
 		echo "Building for $node_os-$node_arch"
@@ -67,37 +68,6 @@ build() {
 			find "$node_pkg/prebuilds" -type f ! -name '*musl*' -exec rm -f {} +
 		fi
 		envsubst < package.json.tmpl > "$node_pkg/package.json"
-		if [ "${PUBLISH:-false}" = true ]; then
-			(cd $node_pkg && npm publish --access public --provenance)
-		else
-			if [ "${NODE_VERSION:-0}" -ge 24 ] 2>/dev/null; then
-				(cd "$node_pkg" && npm publish --access public --dry-run) || true
-			else
-				(cd $node_pkg && npm publish --access public --dry-run)
-			fi
-		fi
-	done
-}
-
-update() {
-	for supported_platform in "${supported_platforms[@]}"; do
-		setup_package_vars
-		jq '.optionalDependencies."'$node_pkg'" = "'$pkg_version'"' package.json > package-new.json
-		mv package-new.json package.json
-	done
-}
-
-publish() {
-	set -eu
-	for supported_platform in "${supported_platforms[@]}"; do
-		setup_package_vars
-		echo "Building for $node_os-$node_arch"
-		echo "Building $node_pkg for $node_os-$node_arch"
-		if [ "${PUBLISH:-false}" = true ]; then
-			(cd $node_pkg && npm publish --access public --provenance)
-		else
-			(cd $node_pkg && npm publish --access public --dry-run)
-		fi
 	done
 }
 
@@ -152,14 +122,12 @@ determine_platform(){
 help() {
 	echo "Pact platform/arch specific dependency builder"
 
-	echo "Usage: $0 {clean|libs|build_opt_deps|update_opt_deps|publish_opt_package|link|determine_platform|help}"
+	echo "Usage: $0 {clean|libs|build|link|determine_platform|help}"
 	echo
 	echo "Functions:"
 	echo "  clean                - Clean the build environment"
 	echo "  libs                 - Fetch and check release libraries"
-	echo "  build_opt_deps       - Build optional dependencies for supported platforms"
-	echo "  update_opt_deps      - Update optional dependencies in package.json"
-	echo "  publish_opt_package  - Publish the optional package"
+	echo "  build                - Build optional dependencies for supported platforms"
 	echo "  link                 - Link the package for development"
 	echo "  determine_platform   - Determine the current platform"
 	echo "  help                 - Display this help message"

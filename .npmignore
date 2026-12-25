@@ -98,3 +98,4 @@ tsconfig.json
 Makefile
 package.json.tmpl
 prebuilds
+tarballs
