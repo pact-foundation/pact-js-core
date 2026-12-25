@@ -1,4 +1,5 @@
 import type * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import * as grpc from '@grpc/grpc-js';
 import { loadSync } from '@grpc/proto-loader';
 import bodyParser from 'body-parser';
@@ -6,9 +7,6 @@ import cors from 'cors';
 import express from 'express';
 import verifierFactory from '../src/verifier';
 import { loadRouteGuide } from './integration/grpc-utils';
-
-const HTTP_PORT = 50051;
-const GRPC_PORT = 50052;
 
 const getGRPCServer = () => {
   const PROTO_PATH = `${__dirname}/integration/grpc/route_guide.proto`;
@@ -39,18 +37,18 @@ const getGRPCServer = () => {
   return server;
 };
 
-const startGRPCServer = (server: grpc.Server, port: number) => {
-  server.bindAsync(
-    `127.0.0.1:${port}`,
-    grpc.ServerCredentials.createInsecure(),
-    (_: unknown, grpcPort: number) => {
-      console.log(`Server running at http://127.0.0.1:${grpcPort}`);
-      server.start();
-    },
-  );
-};
+// Both servers listen on a port chosen by the OS, as a fixed port may already
+// be taken.
+const startGRPCServer = (server: grpc.Server): Promise<number> =>
+  new Promise((resolve, reject) => {
+    server.bindAsync(
+      '127.0.0.1:0',
+      grpc.ServerCredentials.createInsecure(),
+      (error, port) => (error ? reject(error) : resolve(port)),
+    );
+  });
 
-const startHTTPServer = (port: number): Promise<http.Server> => {
+const startHTTPServer = (): Promise<number> => {
   const server: express.Express = express();
   server.use(cors());
   server.use(bodyParser.json());
@@ -65,10 +63,12 @@ const startHTTPServer = (port: number): Promise<http.Server> => {
     res.json({});
   });
 
-  let s: http.Server;
-  return new Promise<void>((resolve) => {
-    s = server.listen(port, () => resolve());
-  }).then(() => s);
+  return new Promise((resolve, reject) => {
+    // Express also calls back when it fails to listen
+    const s: http.Server = server.listen(0, '127.0.0.1', (error?: Error) =>
+      error ? reject(error) : resolve((s.address() as AddressInfo).port),
+    );
+  });
 };
 
 const getFeature = async (address: string, protoFile: string) => {
@@ -100,18 +100,20 @@ const skipPluginTests = process.env['SKIP_PLUGIN_TESTS'] === 'true';
   () => {
     describe('plugin tests', () => {
       describe('grpc interaction', () => {
+        let httpPort: number;
+        let grpcPort: number;
+
         beforeAll(async () => {
-          const server = getGRPCServer();
-          startGRPCServer(server, GRPC_PORT);
-          await startHTTPServer(HTTP_PORT);
+          grpcPort = await startGRPCServer(getGRPCServer());
+          httpPort = await startHTTPServer();
         });
 
         it('should verify the gRPC interactions', async () => {
           await verifierFactory({
-            providerBaseUrl: `http://127.0.0.1:${HTTP_PORT}`,
+            providerBaseUrl: `http://127.0.0.1:${httpPort}`,
             transports: [
               {
-                port: GRPC_PORT,
+                port: grpcPort,
                 protocol: 'grpc',
               },
             ],
@@ -124,7 +126,7 @@ const skipPluginTests = process.env['SKIP_PLUGIN_TESTS'] === 'true';
 
         it('runs the grpc client', async () => {
           const protoFile = `${__dirname}/integration/grpc/route_guide.proto`;
-          const feature = await getFeature(`127.0.0.1:${GRPC_PORT}`, protoFile);
+          const feature = await getFeature(`127.0.0.1:${grpcPort}`, protoFile);
 
           console.log(feature);
         });
