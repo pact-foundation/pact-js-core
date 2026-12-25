@@ -1,27 +1,85 @@
-name: Publish and release
+# Builds and tests the release PR once it is ready, and publishes release tags
+# to npm and GitHub. RELEASING.md describes the whole process.
+#
+# npm trusted publishing names this file on every package, so renaming it stops
+# releases until npm is updated.
+name: Release
 
 on:
-  workflow_dispatch:
-  repository_dispatch:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - master
     types:
-      - release-triggered
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  # Run it on a tag to retry a release.
+  workflow_dispatch:
 
-# Setup npm trusted publishing
 permissions:
-  id-token: write
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
+  # Skipped on every other PR, which branch protection counts as passing.
+  complete:
+    name: Release completion check
+    if: >-
+      always() &&
+      github.head_ref == 'release/pact-core' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    needs:
+      - prebuild
+      - test
     runs-on: ubuntu-latest
+    steps:
+      - name: Failed
+        run: exit 1
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
 
+  prebuild:
+    name: Prebuild
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') || (
+        github.head_ref == 'release/pact-core' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        !github.event.pull_request.draft
+      )
+    uses: ./.github/workflows/prebuild.yml
+    with:
+      release: true
+
+  test:
+    name: Test
+    needs: prebuild
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/test.yml
+    with:
+      scope: full
+
+  release:
+    name: Publish
+    needs: prebuild
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     env:
       NODE_VERSION: 24
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
+
+      - name: Check that the tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
 
       - name: Use Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -29,8 +87,30 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: 'https://registry.npmjs.org'
 
-      - name: "release"
-        id: publish
-        run: script/ci/release.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarballs
+          path: tarballs
+
+      - name: Publish to npm
+        run: ./script/ci/publish.sh
+
+      # Pull requests test against the prebuilds attached to the latest release.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: artifact-*
+          path: prebuilds
+          merge-multiple: true
+
+      - name: Create GitHub release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft || true)" == false ]]; then
+            echo "$TAG is already released"
+            exit 0
+          fi
+          ./script/ci/changelog-section.sh "${TAG#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" prebuilds/*.tar.gz --verify-tag --latest \
+            --title "Release $TAG" --notes-file "$RUNNER_TEMP/notes.md"

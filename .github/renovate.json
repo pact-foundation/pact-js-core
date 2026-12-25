@@ -4,5 +4,24 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "rebaseWhen": "conflicted",
-  "automerge": true
+  "automerge": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The pact_ffi version which the native bindings are built against.",
+      "managerFilePatterns": ["/^src/ffi/index\\.ts$/"],
+      "matchStrings": ["PACT_FFI_VERSION = '(?<currentValue>[^']+)'"],
+      "depNameTemplate": "pact_ffi",
+      "packageNameTemplate": "pact-foundation/pact-reference",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^pact_ffi-v(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The FFI library ships to users, so an update belongs in the changelog.",
+      "matchDepNames": ["pact_ffi"],
+      "semanticCommitType": "fix"
+    }
+  ]
 }

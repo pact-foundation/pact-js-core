@@ -115,19 +115,18 @@ You can scope it with `supported_platforms`
 supported_platforms=$(./script/ci/build-opt-dependencies.sh determine_platform) ./script/ci/build-opt-dependencies.sh link
 ```
 
-### Publishing packages
+### Packing the npm packages
 
-Dry run publishing optional packages, (default)
-
-```sh
-./script/ci/build-opt-dependencies.sh publish
-```
-
-Publishing packages with `--dry-run` option removed.
+With the prebuilds of every platform in `prebuilds`, pack each platform package
+and the main package into `tarballs`:
 
 ```sh
-PUBLISH=true ./script/ci/build-opt-dependencies.sh publish
+./script/ci/package.sh
 ```
+
+The platform packages are listed under `optionalDependencies` in the packed
+manifest only. A fresh clone therefore has no native library until you build
+one, as described at the top of this page.
 
 ### Generating new prebuilds in CI
 

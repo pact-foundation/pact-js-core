@@ -1,14 +1,17 @@
 #!/bin/bash -eu
 # Succeeds when the commit range <base>..HEAD can change the native prebuilds,
-# or how they are built.
+# or how they are built and packed.
 #
 # Usage: native-changed.sh <base>
 BASE="$1"
 
 if ! git diff --quiet "$BASE" HEAD -- \
-  .github/workflows/build-and-test.yml \
+  .github/workflows/prebuild.yml \
   binding.gyp \
   native \
+  package.json.tmpl \
+  script/ci/build-opt-dependencies.sh \
+  script/ci/package.sh \
   script/ci/prebuild.sh \
   script/ci/prebuild-alpine.sh \
   script/download-libs.sh \

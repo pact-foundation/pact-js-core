@@ -102,7 +102,6 @@
     "clean-libs": "rimraf 'ffi'",
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --project tsconfig.json",
-    "release": "commit-and-tag-version",
     "test": "vitest run",
     "test:watch": "vitest",
     "install": ""
@@ -142,14 +141,5 @@
         "hidden": true
       }
     ]
-  },
-  "optionalDependencies": {
-    "@pact-foundation/pact-core-darwin-arm64": "20.3.0",
-    "@pact-foundation/pact-core-darwin-x64": "20.3.0",
-    "@pact-foundation/pact-core-linux-arm64-glibc": "20.3.0",
-    "@pact-foundation/pact-core-linux-arm64-musl": "20.3.0",
-    "@pact-foundation/pact-core-linux-x64-glibc": "20.3.0",
-    "@pact-foundation/pact-core-linux-x64-musl": "20.3.0",
-    "@pact-foundation/pact-core-windows-x64": "20.3.0"
   }
 }

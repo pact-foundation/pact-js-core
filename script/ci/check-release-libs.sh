@@ -68,7 +68,7 @@ if [[ "$TAG" == "" ]]; then
     exit 1
 else
     GH_TAG_OPTION="$TAG"
-    if [[ "$TAG" == "latest" ]]; then
+    if [[ "$TAG" == "latest" && ( "${LIST_ASSETS:-}" = true || "${FETCH_ASSETS:-}" = true ) ]]; then
         # Drafts are excluded, as their assets may still be uploading
         GH_TAG_OPTION=$(gh release view --repo "${REPO}" --json tagName --jq '.tagName')
     fi
