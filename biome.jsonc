@@ -1,8 +1,14 @@
 {
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "files": {
-    // Pact files written by the integration tests, reformatted on every run
-    "includes": ["**", "!test/__testoutput__"]
+    "includes": [
+      "**",
+      // Pact files written by the integration tests, reformatted on every run
+      "!test/__testoutput__",
+      // Prose and workflows are formatted by hand, and CHANGELOG.md is generated
+      "!**/*.md",
+      "!**/*.yml"
+    ]
   },
   "linter": {
     "enabled": true,

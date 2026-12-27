@@ -44,6 +44,4 @@ type FnValidationResultIgnore = {
 };
 
 export type FnValidationResult =
-  | FnValidationResultSuccess
-  | FnValidationResultFail
-  | FnValidationResultIgnore;
+  FnValidationResultSuccess | FnValidationResultFail | FnValidationResultIgnore;
