@@ -55,7 +55,6 @@
     "@grpc/grpc-js": "1.14.7",
     "@grpc/proto-loader": "0.8.1",
     "@tsconfig/node22": "22.0.8",
-    "@types/basic-auth": "1.1.8",
     "@types/check-types": "11.2.2",
     "@types/cors": "2.8.19",
     "@types/decompress": "4.2.7",
