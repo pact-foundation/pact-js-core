@@ -112,7 +112,7 @@ jobs:
           || '["ubuntu-latest", "windows-latest", "macos-15-intel"]') }}
         docker: [false]
         alpine: [false]
-        arch: ['amd64']
+        arch: ["amd64"]
         include:
           - os: ubuntu-24.04-arm
             docker: false
@@ -247,9 +247,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          registry-url: 'https://registry.npmjs.org'
+          registry-url: "https://registry.npmjs.org"
 
-      - name: 'release - dry run: ${{ env.DRY_RUN }}'
+      - name: "release - dry run: ${{ env.DRY_RUN }}"
         id: publish
         run: script/ci/release.sh
         env:
