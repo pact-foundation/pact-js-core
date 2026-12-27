@@ -66,7 +66,6 @@
     "@types/tar": "7.0.87",
     "@types/underscore": "1.13.0",
     "@types/unixify": "1.0.2",
-    "@types/url-join": "5.0.0",
     "@vitest/coverage-v8": "5.1.2",
     "axios": "1.23.0",
     "basic-auth": "3.1.0",
