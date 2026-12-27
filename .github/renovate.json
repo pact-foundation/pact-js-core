@@ -4,5 +4,12 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "rebaseWhen": "conflicted",
-  "automerge": true
+  "automerge": true,
+  "packageRules": [
+    {
+      "description": "v3 is ESM only, which require() cannot load on every Node 22 release",
+      "matchPackageNames": ["basic-auth"],
+      "allowedVersions": "<3"
+    }
+  ]
 }

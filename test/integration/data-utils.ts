@@ -1,6 +1,5 @@
 import express = require('express');
-
-import { parse } from 'basic-auth';
+import basicAuth = require('basic-auth');
 
 export function returnJson<T>(
   json: T,
@@ -19,7 +18,7 @@ export function auth(
   res: express.Response,
   next: express.NextFunction,
 ): express.Response {
-  const user = parse(req.headers.authorization ?? '');
+  const user = basicAuth(req);
   if (user && user.name === 'foo' && user.pass === 'bar') {
     next();
   } else {
