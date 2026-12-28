@@ -88,6 +88,11 @@ case $OS in
         tar -czf prebuilds/linux-arm64.tar.gz prebuilds/linux-arm64
         ;;
       x86_64)
+        # Every CI runner has AVX, so the tests cannot notice AVX instructions.
+        if objdump -d --no-show-raw-insn prebuilds/linux-x64/node.napi.node | grep -E ':\s+v' >/dev/null; then
+          error "The addon contains AVX instructions, which not every x86-64 CPU supports"
+          exit 1
+        fi
         tar -czf prebuilds/linux-x64.tar.gz prebuilds/linux-x64
         ;;
       *)
