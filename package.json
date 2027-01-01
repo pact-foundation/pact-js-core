@@ -78,7 +78,7 @@
     "form-data": "4.0.7",
     "grpc-promise": "1.4.0",
     "node-addon-api": "8.9.2",
-    "nodemon": "3.1.14",
+    "nodemon": "3.1.15",
     "protobufjs": "8.8.1",
     "rimraf": "6.1.6",
     "sinon": "22.1.0",
