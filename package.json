@@ -80,7 +80,7 @@
     "node-addon-api": "8.9.2",
     "nodemon": "3.1.15",
     "protobufjs": "8.8.1",
-    "rimraf": "6.1.6",
+    "rimraf": "6.1.7",
     "sinon": "22.1.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
