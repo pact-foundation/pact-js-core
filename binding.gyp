@@ -119,6 +119,7 @@
                 [
                     "OS==\"linux\" and target_arch ==\"x64\" and is_alpine ==\"false\"",
                     {
+                        "cflags_cc": ["-march=x86-64"],
                         "link_settings": {
                             "libraries": [
                                 "-lpact_ffi",
